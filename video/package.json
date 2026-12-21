@@ -9,8 +9,8 @@
     "render": "remotion render src/index.ts Explainer out/explainer.mp4"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.523",
-    "@remotion/renderer": "^4.0.523",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "remotion": "^4.0.523"
