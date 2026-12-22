@@ -15,7 +15,8 @@ import { outstandingPrompt } from "@/lib/questions";
 
 const OPENER =
   "Hello — I can help you put together a complaint to AFCA, just by talking it through. " +
-  "Nothing here is sent anywhere; it's a demo.\n\nTo start: which financial firm is your complaint about?";
+  "This is a demo: nothing is lodged, and your messages may be sent to Anthropic's AI to write " +
+  "the replies, so please use made-up details.\n\nTo start: which financial firm is your complaint about?";
 
 export default function Page() {
   const [state, setState] = useState<ComplaintState>(emptyState);
@@ -232,8 +233,9 @@ export default function Page() {
               detail is kept for wider viewports and the headline carries it on phones. */}
           <span className="ml-1.5 hidden font-normal sm:inline">
             Not affiliated with, endorsed by, or connected to the Australian Financial Complaints
-            Authority. Nothing you enter is submitted or sent anywhere, and the firm details are
-            invented. To make a real complaint, go to{" "}
+            Authority. Nothing is lodged with AFCA or any firm, but your messages may be sent to
+            Anthropic&rsquo;s AI to write the replies, so use made-up details. The firm details are
+            invented too. To make a real complaint, go to{" "}
             <a
               href="https://www.afca.org.au"
               target="_blank"
@@ -245,7 +247,7 @@ export default function Page() {
             .
           </span>
           <span className="ml-1.5 font-normal sm:hidden">
-            Nothing is submitted.{" "}
+            Nothing is lodged, but messages may go to an AI service.{" "}
             <a href="/privacy" className="underline underline-offset-2">
               What happens to your data
             </a>

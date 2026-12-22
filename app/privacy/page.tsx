@@ -18,7 +18,8 @@ export default function PrivacyPage() {
         Your data
       </h1>
       <p className="mt-2 text-sm text-afca-navy/70">
-        The short version: everything stays in your browser, and nothing is sent to AFCA.
+        The short version: nothing is stored and nothing is sent to AFCA or any firm, but your
+        messages may be sent to Anthropic&rsquo;s AI to write the replies.
       </p>
 
       <section className="mt-8 rounded-2xl border-2 border-afca-yellow bg-afca-cream p-5">
