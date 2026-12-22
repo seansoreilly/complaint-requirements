@@ -17,7 +17,6 @@ npm run render                  # writes out/explainer.mp4
 Edit `SCRIPT.md`, then:
 
 ```bash
-node show-script.mjs                                 # check it parses, see the word count
 ELEVENLABS_API_KEY=... node voice.mjs --force        # regenerate narration
 node retime.mjs                                      # rebalance beats to the narration
 node recaption.mjs                                   # push captions into scenes.ts

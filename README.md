@@ -13,13 +13,13 @@ and the firm directory is fabricated.
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # 352 unit tests
+npm test         # unit tests
 ```
 
 With no `ANTHROPIC_API_KEY` set, the app runs on a deterministic offline
 extractor (`lib/mock-brain.ts`) that covers the scripted walkthrough, so the UI
 is fully clickable with no credentials. Set a key in `.env.local` for real
-conversational extraction; see `.env.example`.
+conversational extraction (`COMPLAINT_MODEL` optionally overrides the model; see `lib/model.ts`).
 
 ## How it works
 
@@ -78,7 +78,7 @@ row, but a *required* field is returned to later rather than quietly dropped.
 npm test
 ```
 
-352 tests across thirty-four files, covering the parts where being wrong matters:
+The tests cover the parts where being wrong matters:
 date and enum coercion, branch rules, firm matching, request-input sanitising,
 the in-flight merge, reconciliation, and the full six-step demo script end to
 end. Most of them exist because they caught a real bug — a super fund's
@@ -147,7 +147,8 @@ in a way this one-complainant-one-firm schema does not model. See
 | `components/` | Chat pane, form pane, draft card, review panel, menu, assistant avatar. |
 | `lib/` | The engine, and `lib/__tests__/`. |
 | `data/firms.json` | The fabricated firm directory. |
-| `docs/` | The three-minute demo script, and the note on scam complaints. |
+| `docs/` | The three-minute demo script, the note on scam complaints, and the chat evaluation (`docs/chat-eval/`). |
+| `video/` | The Remotion explainer video, a separate app (see `video/README.md`). |
 
 `.claude/worktrees/` holds agent worktrees — full checkouts of this repo. They
 are ignored by git, excluded from Vercel uploads, and excluded from the vitest
