@@ -6,7 +6,11 @@ A chat that fills in a form. A person describes a financial complaint in plain
 English, and the app fills in the Australian Financial Complaints Authority
 (AFCA) complaint form for them. The form is the schema; the conversation is the
 interface. It is a demo for people who want to see how a language model can
-drive a structured form safely. It is not a tool for lodging a real complaint.
+drive a structured form safely.
+
+**Not affiliated with AFCA**, and not a tool for lodging a real complaint.
+Please don't enter real personal details: the live demo sends the conversation
+to Anthropic's API to generate replies.
 
 ![Chat on the left, the form on the right. The assistant has drafted the complaint text and is holding it as a card until the person approves it.](docs/images/draft-card.png)
 
@@ -26,11 +30,14 @@ drive a structured form safely. It is not a tool for lodging a real complaint.
 
 ![The review screen: the filled form as a summary, with the member number 10657 filled in from the directory.](docs/images/review.png)
 
-**Known limits.** Demo data only: nothing is submitted, saved or sent anywhere.
-The firm directory is fabricated (10 firms). The offline extractor only covers
-the scripted walkthrough in `docs/demo-script.md`, so other wording may not
-be understood without a key. The live-model path needs an Anthropic API key and
-is not covered by the unit tests. Not affiliated with AFCA.
+**Known limits.** Nothing is submitted to AFCA or any firm, and answers are not
+stored: refreshing the page clears them. With an API key set, the conversation
+and form state go to Anthropic's API; without one they stay on the app's own
+server. The 10 firms in the directory are real names with invented member
+numbers and contact details. The offline extractor only covers the scripted
+walkthrough in `docs/demo-script.md`, so other wording may not be understood
+without a key. The unit tests cover the live-model path with a mocked Anthropic
+SDK, not real model output.
 
 ## Running it
 
@@ -42,7 +49,7 @@ npm run lint
 npm run build
 ```
 
-Node 22 or newer is needed (vitest 5 requires it).
+The tests need Node 22.12 or newer, 24, or 26 and later (vitest 5 requires it).
 
 With no `ANTHROPIC_API_KEY` set, the app runs on a deterministic offline
 extractor (`lib/mock-brain.ts`) that covers the scripted walkthrough, so the UI
