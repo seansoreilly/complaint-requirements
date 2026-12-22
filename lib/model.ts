@@ -171,7 +171,10 @@ export async function runTurn(args: {
     tool_choice: { type: "tool" as const, name: turnTool.name },
   };
 
-  let response = await client.messages.create(request);
+  // The SDK defaults to a ten-minute timeout with two retries. The signal is one
+  // deadline for the whole turn, including the patch retry below.
+  const options = { timeout: 60_000, maxRetries: 1, signal: AbortSignal.timeout(90_000) };
+  let response = await client.messages.create(request, options);
 
   // One retry, and only when the patch cannot be parsed AT ALL.
   //
@@ -197,7 +200,7 @@ export async function runTurn(args: {
       JSON.stringify({ attempt: 1, raw: toolInput(response) }),
     );
     fragmentFailures += 1;
-    response = await client.messages.create(request);
+    response = await client.messages.create(request, options);
     if (!unparseablePatch(response)) retriesRecovered += 1;
   }
   turnsSeen += 1;
