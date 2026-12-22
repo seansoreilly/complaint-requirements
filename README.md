@@ -1,20 +1,48 @@
 # Complaint Concierge
 
-**Live: https://complaint-requirements.vercel.app**
+**Live demo: https://complaint-requirements.vercel.app** (no sign-in, no API key needed)
 
-A chat that fills in a form. The AFCA complaint form is the schema; the
-conversation is the interface.
+A chat that fills in a form. A person describes a financial complaint in plain
+English, and the app fills in the Australian Financial Complaints Authority
+(AFCA) complaint form for them. The form is the schema; the conversation is the
+interface. It is a demo for people who want to see how a language model can
+drive a structured form safely. It is not a tool for lodging a real complaint.
 
-**Not affiliated with AFCA.** Demo data only — nothing is submitted anywhere,
-and the firm directory is fabricated.
+![Chat on the left, the form on the right. The assistant has drafted the complaint text and is holding it as a card until the person approves it.](docs/images/draft-card.png)
+
+**What is technically interesting**
+
+- The model never owns the state. Each turn it returns a reply and a patch.
+  Code validates the patch, applies it, and works out what is still missing.
+- The firm's AFCA member number is looked up in code from `data/firms.json`.
+  Any number the model returns is stripped.
+- Text the assistant writes for the complaint is held as a draft. It reaches the
+  form only when the person approves it.
+- It runs offline. With no `ANTHROPIC_API_KEY` set, a deterministic rule-based
+  extractor (`lib/mock-brain.ts`) answers instead of the model.
+
+**Try it:** open the live demo, click "Paste the demo story", press Send, then
+"Use this" on the draft card. Or run it locally with the steps below.
+
+![The review screen: the filled form as a summary, with the member number 10657 filled in from the directory.](docs/images/review.png)
+
+**Known limits.** Demo data only: nothing is submitted, saved or sent anywhere.
+The firm directory is fabricated (10 firms). The offline extractor only covers
+the scripted walkthrough in `docs/demo-script.md`, so other wording may not
+be understood without a key. The live-model path needs an Anthropic API key and
+is not covered by the unit tests. Not affiliated with AFCA.
 
 ## Running it
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # unit tests
+npm test         # unit tests (vitest)
+npm run lint
+npm run build
 ```
+
+Node 22 or newer is needed (vitest 5 requires it).
 
 With no `ANTHROPIC_API_KEY` set, the app runs on a deterministic offline
 extractor (`lib/mock-brain.ts`) that covers the scripted walkthrough, so the UI
