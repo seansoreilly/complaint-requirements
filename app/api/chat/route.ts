@@ -6,7 +6,7 @@
  * returns the authoritative next state. The model never owns the state.
  */
 import { NextResponse } from "next/server";
-import { type ComplaintState, emptyState } from "@/lib/schema";
+import { type ComplaintState, emptyState, findField } from "@/lib/schema";
 import { type ComplaintPatch, applyPatch, parsePatch } from "@/lib/patch";
 import { lookupFirm, resolveFirmDetails } from "@/lib/directory";
 import { missingFor, nextField, stageProgress } from "@/lib/next";
@@ -14,8 +14,23 @@ import { pendingDraft } from "@/lib/questions";
 import { ensureAsk } from "@/lib/continue";
 import { type ChatTurn, brainMode, runTurn } from "@/lib/model";
 import { patchSchema } from "@/lib/patch";
+import { RateLimiter, callerKey } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
+/**
+ * A platform ceiling just above the model call's own 90s deadline (lib/model.ts),
+ * so that one fails first, with a message the person can read.
+ */
+export const maxDuration = 100;
+
+/** Per instance, so a reducer rather than a guarantee: see lib/rate-limit.ts. */
+const limiter = new RateLimiter();
+
+/** A person typing into a chat box, not a payload. All of it is billed. */
+const MESSAGE_MAX = 10_000;
+
+/** The whole request: state and history reach the model as well as the message. */
+const BODY_MAX = 150_000;
 
 interface ChatRequest {
   state?: ComplaintState;
@@ -36,6 +51,12 @@ function sanitiseState(input: unknown): ComplaintState {
   return applyPatch(emptyState(), parsed.data);
 }
 
+/** The focus path goes into the prompt, so it must name a real field. */
+function sanitiseFocus(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined;
+  return findField(input) ? input : undefined;
+}
+
 function sanitiseHistory(input: unknown): ChatTurn[] {
   if (!Array.isArray(input)) return [];
   return input
@@ -46,7 +67,8 @@ function sanitiseHistory(input: unknown): ChatTurn[] {
       ((turn as ChatTurn).role === "user" || (turn as ChatTurn).role === "assistant") &&
       typeof (turn as ChatTurn).content === "string",
     )
-    .slice(-20);
+    .slice(-20)
+    .map((turn) => ({ role: turn.role, content: turn.content.slice(0, MESSAGE_MAX) }));
 }
 
 /**
@@ -175,7 +197,11 @@ export function shouldSayNote(
 export async function POST(request: Request): Promise<NextResponse> {
   let body: ChatRequest;
   try {
-    const parsed: unknown = await request.json();
+    const raw = await request.text();
+    if (raw.length > BODY_MAX) {
+      return NextResponse.json({ error: "That conversation is too long to send." }, { status: 413 });
+    }
+    const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
     }
@@ -184,14 +210,44 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const message = (body.message ?? "").trim();
+  const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length === 0) {
     return NextResponse.json({ error: "Message is required." }, { status: 400 });
   }
+  if (message.length > MESSAGE_MAX) {
+    return NextResponse.json(
+      { error: `That message is too long. Keep it under ${MESSAGE_MAX.toLocaleString("en-AU")} characters.` },
+      { status: 400 },
+    );
+  }
 
+  // Only the paid brain is rationed: the offline one costs nothing.
+  if (brainMode() !== "claude") return handleTurn(body, message);
+
+  const decision = limiter.take(callerKey(request.headers));
+  if (!decision.ok) {
+    return NextResponse.json(
+      {
+        error:
+          decision.reason === "concurrency"
+            ? "The assistant is busy just now. Try again in a moment."
+            : "That's a lot of messages very quickly. Give it a minute.",
+      },
+      { status: 429, headers: { "Retry-After": String(decision.retryAfter) } },
+    );
+  }
+  try {
+    return await handleTurn(body, message);
+  } finally {
+    limiter.release();
+  }
+}
+
+/** The turn itself, once the request has been accepted. */
+async function handleTurn(body: ChatRequest, message: string): Promise<NextResponse> {
   const incoming = sanitiseState(body.state);
   const history = sanitiseHistory(body.history);
-  const focus = typeof body.focus === "string" ? body.focus : undefined;
+  const focus = sanitiseFocus(body.focus);
 
   // Resolve the firm from whatever state we were handed, so the prompt carries
   // real directory facts before the model speaks.
